@@ -55,13 +55,106 @@ class Helpers {
     );
   }
 
-  static Future<bool> makePhoneCall(String phoneNumber) async {
-    final cleaned = phoneNumber.replaceAll(RegExp(r'[^0-9+]'), '');
-    final Uri uri = Uri(scheme: 'tel', path: cleaned);
-    if (await canLaunchUrl(uri)) {
-      return await launchUrl(uri);
+  /// Normalizes CRM/WhatsApp/Meta phone numbers for the device phone dialer.
+  ///
+  /// Converts Indian numbers carrying `91`, `+91`, `0091`, or leading `0`
+  /// prefixes (e.g. `919947924959` from WhatsApp) into a clean 10-digit mobile
+  /// number (`9947924959`) so carriers/dialers do not fail with "Number Error".
+  /// Preserves international country codes with a leading `+` for non-Indian
+  /// numbers, and returns `''` for invalid/placeholder values.
+  static String normalizePhoneForDialer(String phoneNumber) {
+    var raw = phoneNumber.trim();
+    if (raw.isEmpty) return '';
+
+    // Strip common URI/Meta prefixes like "tel:" or "p:"
+    raw = raw.replaceFirst(RegExp(r'^(tel:|p:)', caseSensitive: false), '').trim();
+
+    final hasLeadingPlus = raw.startsWith('+');
+    var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+
+    var isInternational = hasLeadingPlus;
+    if (digits.startsWith('00') && digits.length > 4) {
+      digits = digits.substring(2);
+      isInternational = true;
     }
-    return false;
+
+    // Reject obviously invalid or placeholder numbers (e.g., 00000000800)
+    if (digits.length < 7 || RegExp(r'^0{5,}').hasMatch(digits)) {
+      return '';
+    }
+
+    // Indian mobile numbers with country prefix (+91 / 91 / duplicate 91 / +910)
+    final indiaMobileMatch = RegExp(r'^(?:91)+0?([6-9]\d{9})$').firstMatch(digits);
+    if (indiaMobileMatch != null) {
+      return indiaMobileMatch.group(1)!;
+    }
+
+    // Indian mobile number with trunk 0 (e.g. 09846123456)
+    final trunkIndiaMatch = RegExp(r'^0([6-9]\d{9})$').firstMatch(digits);
+    if (trunkIndiaMatch != null) {
+      return trunkIndiaMatch.group(1)!;
+    }
+
+    // Plain 10-digit Indian mobile number
+    if (RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
+      return digits;
+    }
+
+    // Indian landline with 91 prefix (e.g. 914842345678 -> 04842345678)
+    final indiaLandlineMatch = RegExp(r'^91([2-5]\d{9})$').firstMatch(digits);
+    if (indiaLandlineMatch != null) {
+      return '0${indiaLandlineMatch.group(1)!}';
+    }
+
+    // Non-Indian international numbers: ensure leading '+' when length >= 11
+    if (isInternational || (digits.length >= 11 && !digits.startsWith('0'))) {
+      return '+$digits';
+    }
+
+    return digits;
+  }
+
+  static Future<bool> makePhoneCall(
+    String phoneNumber, {
+    BuildContext? context,
+  }) async {
+    final dialNumber = normalizePhoneForDialer(phoneNumber);
+    if (dialNumber.isEmpty) {
+      if (context != null && context.mounted) {
+        showSnackBar(
+          context,
+          message: 'Invalid phone number.',
+          isError: true,
+        );
+      }
+      return false;
+    }
+
+    final Uri uri = Uri(scheme: 'tel', path: dialNumber);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context != null && context.mounted) {
+        showSnackBar(
+          context,
+          message: 'Could not open phone dialer.',
+          isError: true,
+        );
+      }
+      return launched;
+    } catch (_) {
+      if (context != null && context.mounted) {
+        showSnackBar(
+          context,
+          message: 'Could not open phone dialer.',
+          isError: true,
+        );
+      }
+      return false;
+    }
   }
 
   static Future<bool> openWhatsApp({
@@ -69,16 +162,27 @@ class Helpers {
     String text = '',
   }) async {
     var cleaned = phoneNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleaned.startsWith('00') && cleaned.length > 4) {
+      cleaned = cleaned.substring(2);
+    }
+    if (cleaned.startsWith('0') && cleaned.length == 11) {
+      cleaned = cleaned.substring(1);
+    }
     if (!cleaned.startsWith('91') && cleaned.length == 10) {
       cleaned = '91$cleaned';
     }
+    if (cleaned.length < 7) return false;
     final Uri uri = Uri.parse(
       'https://wa.me/$cleaned?text=${Uri.encodeComponent(text)}',
     );
-    if (await canLaunchUrl(uri)) {
+    try {
+      if (await canLaunchUrl(uri)) {
+        return await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
     }
-    return false;
   }
 
   static String getInitials(String name) {

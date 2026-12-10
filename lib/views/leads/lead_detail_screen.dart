@@ -787,9 +787,14 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> with SingleTickerPr
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Helpers.makePhoneCall(lead.phone);
-                    _showLogCallDialog(lead);
+                  onPressed: () async {
+                    final launched = await Helpers.makePhoneCall(
+                      lead.phone,
+                      context: context,
+                    );
+                    if (launched && mounted) {
+                      _showLogCallDialog(lead);
+                    }
                   },
                   icon: Icon(Iconex.filled.call, size: 15),
                   label: Text(

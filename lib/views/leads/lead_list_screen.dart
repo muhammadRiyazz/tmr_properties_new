@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconex_flutter/iconex_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/helpers.dart';
 import '../../models/lead_model.dart';
 import '../../models/master_data_model.dart';
 import '../../providers/auth_provider.dart';
@@ -657,12 +657,10 @@ class _LeadListScreenState extends State<LeadListScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       InkWell(
-                        onTap: () async {
-                          final uri = Uri.parse('tel:${lead.phone}');
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(uri);
-                          }
-                        },
+                        onTap: () => Helpers.makePhoneCall(
+                          lead.phone,
+                          context: context,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                         child: Container(
                           padding: const EdgeInsets.all(8),

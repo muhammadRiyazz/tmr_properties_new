@@ -314,7 +314,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(width: 8),
                                 IconButton(
                                   icon: Icon(Iconex.filled.call, color: AppColors.success),
-                                  onPressed: () => Helpers.makePhoneCall(user.managerInfo!.managerPhone),
+                                  onPressed: () => Helpers.makePhoneCall(
+                                    user.managerInfo!.managerPhone,
+                                    context: context,
+                                  ),
                                 ),
                               ],
                             ),

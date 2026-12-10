@@ -577,7 +577,10 @@ class _LeadChatScreenState extends State<LeadChatScreen> with WidgetsBindingObse
         actions: [
           IconButton(
             icon: const Icon(Icons.call_rounded, color: Colors.white, size: 20),
-            onPressed: () => Helpers.makePhoneCall(widget.phone),
+            onPressed: () => Helpers.makePhoneCall(
+              widget.phone,
+              context: context,
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 20),

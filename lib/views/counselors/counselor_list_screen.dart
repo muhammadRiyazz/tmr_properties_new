@@ -186,7 +186,7 @@ class _CounselorListScreenState extends State<CounselorListScreen> {
             children: [
               Flexible(
                 child: InkWell(
-                  onTap: () => Helpers.makePhoneCall(c.phone),
+                  onTap: () => Helpers.makePhoneCall(c.phone, context: context),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

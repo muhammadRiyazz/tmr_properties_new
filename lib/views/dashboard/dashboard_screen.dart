@@ -1492,7 +1492,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(width: 8),
                     InkWell(
-                      onTap: () => Helpers.makePhoneCall(c.phone),
+                      onTap: () => Helpers.makePhoneCall(c.phone, context: context),
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
                         padding: const EdgeInsets.all(8),
@@ -1637,7 +1637,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Expanded(
                           flex: 3,
                           child: ElevatedButton.icon(
-                            onPressed: () => Helpers.makePhoneCall(lead.phone),
+                            onPressed: () => Helpers.makePhoneCall(lead.phone, context: context),
                             icon: const Icon(Icons.call_rounded, size: 14),
                             label: const Text(
                               'Call',

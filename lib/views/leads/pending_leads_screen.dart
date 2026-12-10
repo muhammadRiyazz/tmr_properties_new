@@ -413,7 +413,10 @@ class _PendingLeadsScreenState extends State<PendingLeadsScreen> {
                 Expanded(
                   flex: 3,
                   child: ElevatedButton.icon(
-                    onPressed: () => Helpers.makePhoneCall(lead.phone),
+                    onPressed: () => Helpers.makePhoneCall(
+                      lead.phone,
+                      context: context,
+                    ),
                     icon: Icon(Iconex.filled.call, size: 13),
                     label: Text(
                       'Call Now',
